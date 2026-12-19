@@ -5,6 +5,7 @@ import { Toolbar } from "@base-ui/react/toolbar";
 import { Popover } from "@base-ui/react/popover";
 import { addEventListener } from "@base-ui/utils/addEventListener";
 import { isElementDisabled } from "@base-ui/utils/isElementDisabled";
+import { isHTMLElement } from "@base-ui/utils/isHTMLElement";
 import { mergeCleanups } from "@base-ui/utils/mergeCleanups";
 import { useAnimationFrame } from "@base-ui/utils/useAnimationFrame";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
@@ -202,10 +203,8 @@ interface SelectionRootContextValue {
     popupRef: React.RefObject<HTMLDivElement | null>;
     selectionValue: SelectionValue | null;
     dismiss: (reason: SelectionChangeReason) => void;
-    requestOpen: (reason: SelectionChangeReason) => void;
     focusFirstItem: () => boolean;
     consumeFocusOnOpen: () => boolean;
-    restoreSelection: () => void;
 }
 
 const SelectionRootContext =
@@ -294,6 +293,10 @@ function getClosestArea(node: Node): HTMLElement | null {
     return element?.closest<HTMLElement>(AREA_SELECTOR) ?? null;
 }
 
+function isNodeInArea(node: Node, area: HTMLElement): boolean {
+    return getClosestArea(node) === area;
+}
+
 function isNodeInFormControl(node: Node): boolean {
     const element = getElementForNode(node);
     return element?.closest("input, textarea, select") != null;
@@ -306,21 +309,28 @@ function isRangeConnected(range: Range): boolean {
 function getFocusOwner(range: Range, area: HTMLElement): HTMLElement | null {
     let element = getElementForNode(range.startContainer);
     while (element) {
-        if (element instanceof HTMLElement && element.isContentEditable) {
+        if (isHTMLElement(element) && element.isContentEditable) {
             return element;
         }
         element = element.parentElement;
     }
 
     const active = document.activeElement;
-    if (
-        active instanceof HTMLElement &&
-        (active === area || area.contains(active))
-    ) {
+    if (isHTMLElement(active) && area.contains(active)) {
         return active;
     }
 
     return area;
+}
+
+function getNonEmptyRects(range: Range): DOMRect[] {
+    const rects: DOMRect[] = [];
+    for (const rect of range.getClientRects()) {
+        if (rect.height > 0) {
+            rects.push(rect);
+        }
+    }
+    return rects;
 }
 
 function readSelectionSnapshot(area: HTMLElement): SelectionSnapshot | null {
@@ -336,8 +346,8 @@ function readSelectionSnapshot(area: HTMLElement): SelectionSnapshot | null {
     }
 
     if (
-        getClosestArea(range.startContainer) !== area ||
-        getClosestArea(range.endContainer) !== area
+        !isNodeInArea(range.startContainer, area) ||
+        !isNodeInArea(range.endContainer, area)
     ) {
         return null;
     }
@@ -349,12 +359,7 @@ function readSelectionSnapshot(area: HTMLElement): SelectionSnapshot | null {
         return null;
     }
 
-    const rects: DOMRect[] = [];
-    for (const rect of range.getClientRects()) {
-        if (rect.height > 0) {
-            rects.push(rect);
-        }
-    }
+    const rects = getNonEmptyRects(range);
 
     const boundingRect = range.getBoundingClientRect();
     if (rects.length === 0 && boundingRect.height <= 0) {
@@ -428,12 +433,7 @@ function restoreSnapshot(
 }
 
 function getLineRects(range: Range): LineRect[] {
-    const rects: DOMRect[] = [];
-    for (const rect of range.getClientRects()) {
-        if (rect.height > 0) {
-            rects.push(rect);
-        }
-    }
+    const rects = getNonEmptyRects(range);
 
     rects.sort((a, b) => a.top - b.top || a.left - b.left);
 
@@ -460,7 +460,6 @@ function getLineRects(range: Range): LineRect[] {
         previousHeight = rect.height;
     }
 
-    lines.sort((a, b) => a.top - b.top);
     return lines;
 }
 
@@ -787,8 +786,8 @@ function isSelectionInArea(area: HTMLElement): boolean {
 
     const range = selection.getRangeAt(0);
     return (
-        getClosestArea(range.startContainer) === area &&
-        getClosestArea(range.endContainer) === area
+        isNodeInArea(range.startContainer, area) &&
+        isNodeInArea(range.endContainer, area)
     );
 }
 
@@ -865,6 +864,9 @@ export function Root(props: SelectionRootProps): React.JSX.Element {
 
     const commitSnapshot = React.useCallback(
         (next: SelectionSnapshot | null) => {
+            if (snapshotRef.current === next) {
+                return;
+            }
             snapshotRef.current = next;
             setSnapshot(next);
         },
@@ -872,6 +874,9 @@ export function Root(props: SelectionRootProps): React.JSX.Element {
     );
 
     const commitSelectionCurrent = React.useCallback((next: boolean) => {
+        if (selectionCurrentRef.current === next) {
+            return;
+        }
         selectionCurrentRef.current = next;
         setIsSelectionCurrent(next);
     }, []);
@@ -1112,22 +1117,10 @@ export function Root(props: SelectionRootProps): React.JSX.Element {
             pointerSelectingRef.current = true;
             settleTimeout.clear();
 
-            if (event.pointerType === "touch") {
-                suppressAutoOpenRef.current = true;
-            } else {
-                suppressAutoOpenRef.current = false;
-            }
+            suppressAutoOpenRef.current = event.pointerType === "touch";
         };
 
         const handlePointerEnd = () => {
-            if (!pointerSelectingRef.current) {
-                return;
-            }
-            pointerSelectingRef.current = false;
-            scheduleSelectionSettle();
-        };
-
-        const handleBlur = () => {
             if (!pointerSelectingRef.current) {
                 return;
             }
@@ -1148,10 +1141,12 @@ export function Root(props: SelectionRootProps): React.JSX.Element {
 
             const shortcut = parsedShortcutRef.current;
             const area = areaRef.current;
-            if (!shortcut || !area || !isSelectionInArea(area)) {
-                return;
-            }
-            if (!matchesShortcut(event, shortcut)) {
+            if (
+                !shortcut ||
+                !area ||
+                !matchesShortcut(event, shortcut) ||
+                !isSelectionInArea(area)
+            ) {
                 return;
             }
             if (!snapshotRef.current || !selectionCurrentRef.current) {
@@ -1179,7 +1174,7 @@ export function Root(props: SelectionRootProps): React.JSX.Element {
             addEventListener(document, "pointerdown", handlePointerDown, true),
             addEventListener(window, "pointerup", handlePointerEnd, true),
             addEventListener(window, "pointercancel", handlePointerEnd, true),
-            addEventListener(window, "blur", handleBlur),
+            addEventListener(window, "blur", handlePointerEnd),
             addEventListener(document, "keydown", handleKeyDown),
             settleTimeout.clear,
         );
@@ -1224,10 +1219,8 @@ export function Root(props: SelectionRootProps): React.JSX.Element {
         popupRef,
         selectionValue,
         dismiss,
-        requestOpen,
         focusFirstItem,
         consumeFocusOnOpen,
-        restoreSelection,
     };
 
     return (
@@ -1290,9 +1283,7 @@ const POPUP_LAYOUT_STYLE: React.CSSProperties = {
     height: "var(--popup-height, auto)",
 };
 
-export function Portal(
-    props: SelectionPortalProps,
-): React.JSX.Element {
+export function Portal(props: SelectionPortalProps): React.JSX.Element {
     return <Popover.Portal {...props} />;
 }
 
@@ -1380,24 +1371,23 @@ export function Positioner(
             observer?.observe(area);
         }
 
-        window.addEventListener("scroll", schedule, true);
-        window.addEventListener("resize", schedule);
-
         const viewport = window.visualViewport;
-        viewport?.addEventListener("resize", schedule);
-        viewport?.addEventListener("scroll", schedule);
 
-        return () => {
-            animationFrame.cancel();
-            observer?.disconnect();
-            window.removeEventListener("scroll", schedule, true);
-            window.removeEventListener("resize", schedule);
-            viewport?.removeEventListener("resize", schedule);
-            viewport?.removeEventListener("scroll", schedule);
-        };
+        return mergeCleanups(
+            animationFrame.cancel,
+            () => observer?.disconnect(),
+            addEventListener(window, "scroll", schedule, true),
+            addEventListener(window, "resize", schedule),
+            viewport
+                ? addEventListener(viewport, "resize", schedule)
+                : undefined,
+            viewport
+                ? addEventListener(viewport, "scroll", schedule)
+                : undefined,
+        );
     }, [animationFrame, open, popupRef, refreshSide, selection?.area]);
 
-    if (!selection || !anchor) {
+    if (!anchor) {
         return null;
     }
 
@@ -1529,9 +1519,7 @@ export function Item(props: SelectionItemProps): React.JSX.Element {
     );
 }
 
-export function Separator(
-    props: SelectionSeparatorProps,
-): React.JSX.Element {
+export function Separator(props: SelectionSeparatorProps): React.JSX.Element {
     return <Toolbar.Separator {...props} />;
 }
 
@@ -1539,8 +1527,6 @@ export function Arrow(props: SelectionArrowProps): React.JSX.Element {
     return <Popover.Arrow {...props} />;
 }
 
-export function Viewport(
-    props: SelectionViewportProps,
-): React.JSX.Element {
+export function Viewport(props: SelectionViewportProps): React.JSX.Element {
     return <Popover.Viewport {...props} />;
 }
