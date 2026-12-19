@@ -416,9 +416,7 @@ describe("interaction", () => {
     });
 
     test("ignores the shortcut when focusShortcut is false", async () => {
-        const container = render(
-            <Harness focusShortcut={false} defaultOpen />,
-        );
+        const container = render(<Harness focusShortcut={false} defaultOpen />);
         selectText(container.querySelector("p")!);
         dispatchSelectionChange();
         await waitForSettle();
@@ -466,9 +464,9 @@ describe("dismissal", () => {
         expect(state(container)).toBe("closed:Hello");
         expect(changes.at(-1)).toEqual({ open: false, reason: "escape-key" });
         expect(document.getSelection()?.toString()).toBe("Hello");
-        expect(document.activeElement).toBe(paragraph.closest(
-            "[data-base-ui-selection-area]",
-        ));
+        expect(document.activeElement).toBe(
+            paragraph.closest("[data-base-ui-selection-area]"),
+        );
     });
 
     test("closes on Tab and restores focus and the selection", async () => {
@@ -495,11 +493,10 @@ describe("dismissal", () => {
         expect(state(container)).toBe("closed:Hello");
         expect(changes.at(-1)).toEqual({ open: false, reason: "tab-out" });
         expect(document.getSelection()?.toString()).toBe("Hello");
-        expect(document.activeElement).toBe(paragraph.closest(
-            "[data-base-ui-selection-area]",
-        ));
+        expect(document.activeElement).toBe(
+            paragraph.closest("[data-base-ui-selection-area]"),
+        );
     });
-
 });
 
 describe("controlled open", () => {
@@ -576,9 +573,7 @@ describe("controlled open", () => {
     });
 
     test("opens after a selection when the parent already requested open", async () => {
-        const container = render(
-            <ControlledHarness onOpenChange={() => {}} />,
-        );
+        const container = render(<ControlledHarness onOpenChange={() => {}} />);
 
         expect(state(container)).toBe("closed:none");
         selectText(container.querySelector("p")!);
@@ -687,7 +682,9 @@ describe("nested areas", () => {
                         <Selection.Portal>
                             <Selection.Positioner>
                                 <Selection.Popup>
-                                    <Selection.Item>Inner action</Selection.Item>
+                                    <Selection.Item>
+                                        Inner action
+                                    </Selection.Item>
                                 </Selection.Popup>
                             </Selection.Positioner>
                         </Selection.Portal>
@@ -791,9 +788,9 @@ describe("refs", () => {
         expect(popupRef.current?.textContent).toContain("Bold");
         expect(positionerRef.current?.contains(popupRef.current)).toBe(true);
         expect(itemRef.current?.textContent).toBe("Bold");
-        expect(itemRef.current?.getAttribute("data-base-ui-selection-item")).toBe(
-            "",
-        );
+        expect(
+            itemRef.current?.getAttribute("data-base-ui-selection-item"),
+        ).toBe("");
     });
 
     test("runs a callback ref cleanup when the area unmounts", () => {

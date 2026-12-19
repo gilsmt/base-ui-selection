@@ -18,7 +18,7 @@ Don't build a whole editor command surface unasked. Start small, see it work, an
 
 ## The loop (each pass)
 
-1. **Read the project first.** Its package manager (lockfile), React version (19 required — parts take `ref` as a prop), framework, where shared components and styles live, how its neighbours import, and — above all — how its editor/text surface already runs commands, if it has one. You'll add the toolbar *inside* that setup, not next to it.
+1. **Read the project first.** Its package manager (lockfile), React version (19 required — parts take `ref` as a prop), framework, where shared components and styles live, how its neighbours import, and — above all — how its editor/text surface already runs commands, if it has one. You'll add the toolbar _inside_ that setup, not next to it.
 2. **Pick one surface and its items** (table below), and confirm the surface really is selectable text, not a form control.
 3. **Install** only what's missing: `@base-ui/react` and `@base-ui/utils` with the project's package manager. Don't switch managers or add a second lockfile.
 4. **Get the file** (below) into the project's component directory, following its naming and location conventions.
@@ -31,13 +31,13 @@ Don't build a whole editor command surface unasked. Start small, see it work, an
 
 One `Selection.Area` per `Root`; use nested (or sibling) Roots for nested/multiple areas. The toolbar opens only for a selection that is not collapsed, contains more than whitespace, starts and ends in the same innermost Area, is not inside an `input`/`textarea`/`select`, and was not made with touch.
 
-| Situation | Setup |
-|---|---|
-| `contenteditable` editor | `Selection.Area` around the editable element; items call `restore()` then the project's existing editor commands |
-| Read-only article / static text | Same anatomy around the text; items run whatever action the project defines (copy, comment, annotate, …) |
-| Several disjoint text surfaces | One `Root` per surface/Area — never one Root spanning areas a selection could cross |
+| Situation                                                                  | Setup                                                                                                                                                                                                           |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contenteditable` editor                                                   | `Selection.Area` around the editable element; items call `restore()` then the project's existing editor commands                                                                                                |
+| Read-only article / static text                                            | Same anatomy around the text; items run whatever action the project defines (copy, comment, annotate, …)                                                                                                        |
+| Several disjoint text surfaces                                             | One `Root` per surface/Area — never one Root spanning areas a selection could cross                                                                                                                             |
 | Opening must be programmatic (button, shortcut, or a touch/custom trigger) | Controlled `open` + `onOpenChange`, typically with `autoOpen={false}`; `open` is a consumable request — a dismissal wins over it staying `true`, and a new valid selection or a `false`→`true` change renews it |
-| An item opens a picker/panel that must not dismiss the toolbar | `closeOnClick={false}` on that `Selection.Item` |
+| An item opens a picker/panel that must not dismiss the toolbar             | `closeOnClick={false}` on that `Selection.Item`                                                                                                                                                                 |
 
 Deliberate v1 boundaries — don't paper over them unasked: desktop pointer/keyboard only (no touch auto-open or long-press menu), no `input`/`textarea`/`select` support, no shadow-DOM selections, horizontal text flow only, and Firefox is not yet in the project's test matrix.
 
@@ -141,7 +141,9 @@ Style only what the component leaves to you, in the project's stylesheet idiom. 
 }
 .selection-popup {
     transform-origin: var(--transform-origin);
-    transition: opacity 120ms ease-out, scale 120ms ease-out;
+    transition:
+        opacity 120ms ease-out,
+        scale 120ms ease-out;
 }
 .selection-popup[data-starting-style],
 .selection-popup[data-ending-style] {
@@ -189,7 +191,7 @@ Stable hooks if you need them: `[data-base-ui-selection-area]` on the Area, `[da
 ## Rules that matter
 
 - **One Area per Root**; a selection crossing an Area boundary (or going collapsed/whitespace-only) closes the toolbar with `selection-clear` — don't try to widen this.
-- **Keyboard is part of the contract**: `Alt+F10` (configurable via `focusShortcut`, `false` disables) focuses the first enabled item, arrows/Home/End rove via Base UI Toolbar, Escape closes and restores focus *and* selection, Tab closes and restores focus *without* leaving the editor (press Tab again to leave). Outside presses, focus loss and collision closes do not restore focus. Don't reimplement any of this at the call site.
+- **Keyboard is part of the contract**: `Alt+F10` (configurable via `focusShortcut`, `false` disables) focuses the first enabled item, arrows/Home/End rove via Base UI Toolbar, Escape closes and restores focus _and_ selection, Tab closes and restores focus _without_ leaving the editor (press Tab again to leave). Outside presses, focus loss and collision closes do not restore focus. Don't reimplement any of this at the call site.
 - **Controlled `open` is a request, not a latch**: a dismissal wins while the parent keeps `open={true}`. Handle `onOpenChange` reasons (`auto-open`, `escape-key`, `tab-out`, `selection-clear`, `collision`, …) instead of forcing the toolbar back open.
 - `rects`/`boundingRect` in `useSelection()` are a snapshot from when the selection was read — they don't update on scroll. The toolbar's own position always follows the live range; don't build call-site math off the snapshot.
 - Non-goals stay out unless explicitly asked: touch/long-press handling, form-control selections, shadow DOM, vertical writing modes, storing selections itself, or an editor/command system of its own.
@@ -205,7 +207,7 @@ Then, in a browser, confirm with real selections:
 - `Alt+F10` (or the configured shortcut) moves focus into the toolbar; arrow/Home/End navigation and disabled items behave; outside press closes without restoring focus.
 - An item's action runs against the live range — call `restore()` first wherever the action needs the editor focused or the range active (the README's `execCommand("bold")` pattern).
 - Scrolling, resizing, or opening near a viewport edge keeps the toolbar anchored to the selection, shifts it rather than overflowing, and closes it with `collision` when neither side has room.
-- Touch selection does *not* auto-open (deliberate), selections in `input`/`textarea`/`select` do nothing, and the visually hidden live region announces the toolbar (check assistive-technology behavior manually).
+- Touch selection does _not_ auto-open (deliberate), selections in `input`/`textarea`/`select` do nothing, and the visually hidden live region announces the toolbar (check assistive-technology behavior manually).
 
 ## Report
 

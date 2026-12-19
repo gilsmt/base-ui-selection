@@ -22,7 +22,9 @@ test.describe("manual opening", () => {
 
         await expectOpen(page, "manual-status", "none");
         await expect(page.getByTestId("manual-popup")).toBeVisible();
-        await expect(page.getByRole("button", { name: "Action" })).toBeFocused();
+        await expect(
+            page.getByRole("button", { name: "Action" }),
+        ).toBeFocused();
     });
 
     test("Escape restores focus and the selection after a manual open", async ({
@@ -50,9 +52,9 @@ test.describe("manual opening", () => {
         const popup = page.getByTestId("no-shortcut-popup");
         await expect(popup).toBeVisible();
         expect(await popup.getAttribute("aria-keyshortcuts")).toBeNull();
-        await expect(
-            page.locator("[role=status]"),
-        ).toHaveText("No shortcut actions available.");
+        await expect(page.locator("[role=status]")).toHaveText(
+            "No shortcut actions available.",
+        );
 
         const activeBefore = await page.evaluate(
             () => document.activeElement?.tagName,

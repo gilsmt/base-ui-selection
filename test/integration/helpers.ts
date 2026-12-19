@@ -85,11 +85,16 @@ export async function selectAcross(
             const startNode = startElement?.firstChild;
             const endNode = endElement?.firstChild;
             if (!startNode || !endNode) {
-                throw new Error("Missing text node for cross-boundary selection");
+                throw new Error(
+                    "Missing text node for cross-boundary selection",
+                );
             }
             const range = document.createRange();
             range.setStart(startNode, 2);
-            range.setEnd(endNode, Math.min(4, endNode.textContent?.length ?? 0));
+            range.setEnd(
+                endNode,
+                Math.min(4, endNode.textContent?.length ?? 0),
+            );
             const selection = document.getSelection();
             if (!selection) {
                 throw new Error("Missing document selection");

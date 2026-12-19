@@ -8,7 +8,9 @@ export default defineConfig({
     forbidOnly: !!process.env["CI"],
     retries: process.env["CI"] ? 2 : 0,
     workers: process.env["CI"] ? 1 : undefined,
-    reporter: process.env["CI"] ? [["github"], ["html", { open: "never" }]] : "list",
+    reporter: process.env["CI"]
+        ? [["github"], ["html", { open: "never" }]]
+        : "list",
     timeout: 20_000,
     expect: {
         timeout: 5_000,
@@ -29,7 +31,8 @@ export default defineConfig({
         },
     ],
     webServer: {
-        command: "node node_modules/vite/bin/vite.js --config test/integration/vite.config.ts",
+        command:
+            "node node_modules/vite/bin/vite.js --config test/integration/vite.config.ts",
         url: `http://127.0.0.1:${PORT}`,
         reuseExistingServer: !process.env["CI"],
         timeout: 120_000,

@@ -54,8 +54,9 @@ test.describe("editor", () => {
         await expect(page.getByTestId("editor-popup")).toHaveCount(0);
         await expect(editor).toBeFocused();
         await expect(editor.locator("b, strong")).toHaveCount(1);
-        expect(await page.evaluate(() => document.getSelection()?.toString()))
-            .toBe(selected);
+        expect(
+            await page.evaluate(() => document.getSelection()?.toString()),
+        ).toBe(selected);
         await expect
             .poll(() => page.evaluate(() => window.__selectionEvents))
             .toEqual([
@@ -110,8 +111,9 @@ test.describe("editor", () => {
 
         await expectClosed(page, "editor-status", "outside-press");
         await expect(page.getByTestId("editor-popup")).toHaveCount(0);
-        expect(await page.evaluate(() => document.getSelection()?.toString()))
-            .toBe(selected);
+        expect(
+            await page.evaluate(() => document.getSelection()?.toString()),
+        ).toBe(selected);
     });
 
     test("closes with selection-clear when the selection becomes empty", async ({
@@ -168,27 +170,23 @@ test.describe("editor", () => {
         const editor = page.getByTestId("editor");
 
         await page.evaluate(() => {
-            document
-                .querySelector("[data-testid=editor]")
-                ?.dispatchEvent(
-                    new PointerEvent("pointerdown", {
-                        bubbles: true,
-                        button: 0,
-                        pointerType: "touch",
-                    }),
-                );
+            document.querySelector("[data-testid=editor]")?.dispatchEvent(
+                new PointerEvent("pointerdown", {
+                    bubbles: true,
+                    button: 0,
+                    pointerType: "touch",
+                }),
+            );
         });
         await selectText(page, "[data-testid=editor-p1]", 0, 8);
         await page.evaluate(() => {
-            document
-                .querySelector("[data-testid=editor]")
-                ?.dispatchEvent(
-                    new PointerEvent("pointerup", {
-                        bubbles: true,
-                        button: 0,
-                        pointerType: "touch",
-                    }),
-                );
+            document.querySelector("[data-testid=editor]")?.dispatchEvent(
+                new PointerEvent("pointerup", {
+                    bubbles: true,
+                    button: 0,
+                    pointerType: "touch",
+                }),
+            );
         });
         await page.waitForTimeout(250);
 

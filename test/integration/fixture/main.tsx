@@ -136,8 +136,7 @@ function GenericToolbar({ testId }: { testId: string }) {
 }
 
 function EditorScene() {
-    const [reason, setReason] =
-        React.useState<SelectionChangeReason>("none");
+    const [reason, setReason] = React.useState<SelectionChangeReason>("none");
 
     return (
         <div className="scene">
@@ -180,8 +179,7 @@ function EditorScene() {
 }
 
 function StaticScene() {
-    const [reason, setReason] =
-        React.useState<SelectionChangeReason>("none");
+    const [reason, setReason] = React.useState<SelectionChangeReason>("none");
 
     return (
         <div className="scene">
@@ -265,8 +263,7 @@ function NestedScene() {
 
 function ControlledScene() {
     const [open, setOpen] = React.useState(true);
-    const [reason, setReason] =
-        React.useState<SelectionChangeReason>("none");
+    const [reason, setReason] = React.useState<SelectionChangeReason>("none");
 
     return (
         <div className="scene">
@@ -331,8 +328,7 @@ function ControlledScene() {
 }
 
 function ManualScene() {
-    const [reason, setReason] =
-        React.useState<SelectionChangeReason>("none");
+    const [reason, setReason] = React.useState<SelectionChangeReason>("none");
 
     return (
         <div className="scene">
@@ -357,8 +353,7 @@ function ManualScene() {
 }
 
 function NoShortcutScene() {
-    const [reason, setReason] =
-        React.useState<SelectionChangeReason>("none");
+    const [reason, setReason] = React.useState<SelectionChangeReason>("none");
 
     return (
         <div className="scene">
@@ -375,10 +370,7 @@ function NoShortcutScene() {
                         This toolbar has no keyboard focus shortcut.
                     </p>
                 </Selection.Area>
-                <SelectionStatus
-                    testId="no-shortcut-status"
-                    reason={reason}
-                />
+                <SelectionStatus testId="no-shortcut-status" reason={reason} />
                 <GenericToolbar testId="no-shortcut-popup" />
             </Selection.Root>
         </div>
@@ -400,8 +392,7 @@ function GeometryScene() {
     const text =
         params.get("text") ??
         "Geometry selection text that wraps across more than one line when the container is narrow enough to break it.";
-    const [reason, setReason] =
-        React.useState<SelectionChangeReason>("none");
+    const [reason, setReason] = React.useState<SelectionChangeReason>("none");
 
     return (
         <div className="scene geometry-scene">
@@ -427,10 +418,7 @@ function GeometryScene() {
                             {text}
                         </p>
                     </Selection.Area>
-                    <SelectionStatus
-                        testId="geometry-status"
-                        reason={reason}
-                    />
+                    <SelectionStatus testId="geometry-status" reason={reason} />
                     <Selection.Portal>
                         <Selection.Positioner>
                             <Selection.Popup

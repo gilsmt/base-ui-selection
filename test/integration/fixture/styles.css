@@ -63,7 +63,9 @@ body {
 .status {
     display: block;
     margin-top: 8px;
-    font: 12px/18px ui-monospace, monospace;
+    font:
+        12px/18px ui-monospace,
+        monospace;
     color: #555;
 }
 

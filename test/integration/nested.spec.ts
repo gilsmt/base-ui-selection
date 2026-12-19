@@ -1,10 +1,5 @@
 import { expect, test } from "@playwright/test";
-import {
-    expectOpen,
-    openScene,
-    selectAcross,
-    selectText,
-} from "./helpers";
+import { expectOpen, openScene, selectAcross, selectText } from "./helpers";
 
 test.describe("nested areas", () => {
     test("opens only the innermost toolbar", async ({ page }) => {
@@ -29,7 +24,11 @@ test.describe("nested areas", () => {
         page,
     }) => {
         await openScene(page, "nested");
-        await selectAcross(page, "[data-testid=outer-p]", "[data-testid=inner-p]");
+        await selectAcross(
+            page,
+            "[data-testid=outer-p]",
+            "[data-testid=inner-p]",
+        );
         await page.waitForTimeout(250);
 
         await expect(page.getByTestId("inner-status")).toHaveAttribute(
